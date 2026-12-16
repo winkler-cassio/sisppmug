@@ -3,7 +3,7 @@
  <head>
   <meta charset="utf-8"/>
   <title>
-   ERP v2.0
+   Sistema SISPPMUG v2.2
   </title>
   <meta content="Prot&oacute;tipo clic&aacute;vel de um sistema de gest&atilde;o (ERP/CRM) para o Sisppmug, sindicato dos servidores municipais de Guarapuava. Menu lateral, busca global, painel com indicadores e gr&aacute;fico, afiliados e ficha, agenda m&eacute;dica, fila do pilates, Di&aacute;rio Oficial, relat&oacute;rios com filtros, usu&aacute;rios e permiss&otilde;es, suporte e portal p&uacute;blico de filia&ccedil;&atilde;o. Visual s&oacute;brio em branco, preto e azul." name="claude:search"/>
   <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
@@ -218,7 +218,7 @@ input[type="file"] { padding: 7px; }
       </span>
       <div>
        <small>
-        Alertas pendentes
+        Alertas - Aposentadoria
        </small>
        <b>
         &mdash;
@@ -233,6 +233,30 @@ input[type="file"] { padding: 7px; }
         Consultas agendadas hoje
        </small>
        <b>
+        &mdash;
+       </b>
+      </div>
+     </div>
+     <div class="card kpi">
+      <span class="ico" data-ic="users">
+      </span>
+      <div>
+       <small>
+        Novos cadastros Portal · 30 dias
+       </small>
+       <b id="kpiPortalNovos">
+        &mdash;
+       </b>
+      </div>
+     </div>
+     <div class="card kpi">
+      <span class="ico y" data-ic="file">
+      </span>
+      <div>
+       <small>
+        Pré-cadastros Portal
+       </small>
+       <b id="kpiPortalPre">
         &mdash;
        </b>
       </div>
@@ -254,14 +278,6 @@ input[type="file"] { padding: 7px; }
        <a href="#agenda">
         Abrir agenda m&eacute;dica
        </a>
-      </p>
-     </div>
-     <div class="card">
-      <h2>
-       Seguran&ccedil;a e dados
-      </h2>
-      <p>
-       O acesso &agrave;s informa&ccedil;&otilde;es depende da autentica&ccedil;&atilde;o e das pol&iacute;ticas RLS do Supabase. N&atilde;o utilize dados reais em ambiente de teste sem validar as permiss&otilde;es.
       </p>
      </div>
     </div>
@@ -1155,7 +1171,70 @@ $('q').addEventListener('input',renderAffiliates);$('fs').addEventListener('chan
 async function globalFind(v){let ul=$('globalResults');if(v.trim().length<2){ul.hidden=true;return}let q=v.trim();const d=digits(q);const clauses=[`nome.ilike.%${q}%`,`matricula.ilike.%${q}%`];if(d.length)clauses.push(`cpf.ilike.%${d}%`);const {data,error}=await db.from('afiliados').select('id,nome,matricula,cpf').is('deleted_at',null).or(clauses.join(',')).limit(8);ul.hidden=false;ul.innerHTML=error?'<li class="info">Erro na busca</li>':(data||[]).map(a=>'<li><button onclick="openAffiliate('+a.id+')">'+esc(a.nome)+'<small> Matrícula '+esc(a.matricula||'—')+'</small></button></li>').join('')||'<li class="info">Nenhum resultado.</li>'}
 async function openAffiliate(id){selectedAffiliate=id;location.hash='#ficha';await renderDetail(id)}
 function detailFields(a){const fields=[['Matrícula',a.matricula],['CPF',a.cpf],['RG',a.rg],['Nascimento',dateBR(a.data_nascimento)],['Estado civil',a.estado_civil],['Naturalidade',a.naturalidade],['Nome do pai',a.nome_pai],['Nome da mãe',a.nome_mae],['CEP',a.cep],['Endereço',[a.endereco,a.numero,a.complemento].filter(Boolean).join(', ')],['Bairro',a.bairro],['Cidade/UF',[a.cidade,a.uf].filter(Boolean).join('/')],['Celular',a.telefone_celular],['Telefone fixo',a.telefone_fixo],['E-mail',a.email],['Secretaria',a.secretarias?.nome],['Função',a.funcao],['Local de trabalho',a.local_trabalho],['Assumiu concurso em',dateBR(a.assumiu_concurso_em)],['Aposentado',a.aposentado?'Sim':'Não'],['Data da aposentadoria',dateBR(a.data_aposentadoria)],['Afiliado desde',dateBR(a.afiliado_desde)],['Situação',statusLabel(a.status)],['Data de desfiliação',dateBR(a.data_desfiliacao)],['Motivo da desfiliação',a.motivo_desfiliacao],['Origem',a.origem],['Consentimento LGPD',a.consentimento_lgpd_em?new Date(a.consentimento_lgpd_em).toLocaleString('pt-BR'):'—'],['Observações',a.observacoes]];return fields.map(x=>'<li><small>'+x[0]+'</small><span>'+esc(x[1]||'—')+'</span></li>').join('')}
-async function renderDetail(id){let {data:a,error}=await db.from('afiliados').select('*,secretarias(nome)').eq('id',id).single();if(error){toast(error.message);return}selectedAffiliate=id;let {data:deps}=await db.from('dependentes').select('*').eq('afiliado_id',id).is('deleted_at',null).order('nome');$('detail').innerHTML='<div class="ph"><div><h1>'+esc(a.nome)+'</h1><p class="sub">Matrícula '+esc(a.matricula||'—')+' · '+esc(a.secretarias?.nome||'Sem secretaria')+' · afiliado desde '+dateBR(a.afiliado_desde)+'</p></div><div class="acts"><button class="btn" onclick="editAffiliate('+a.id+')">Editar</button><button class="btn s" onclick="cancelAffiliate('+a.id+')">Dar baixa</button><button class="btn d" onclick="deleteAffiliate('+a.id+')">Excluir</button></div></div><p><span class="tag">'+statusLabel(a.status)+'</span> '+(a.aposentado?'<span class="tag g">Aposentado</span>':'')+'</p><h2>Dados completos</h2><ul class="l">'+detailFields(a)+'</ul><div class="row"><h2>Dependentes</h2><button class="btn s" onclick="addDependent('+a.id+')">+ Dependente</button></div><ul class="l">'+(deps||[]).map(d=>'<li><span>'+esc(d.nome)+'<br><small>'+esc(d.parentesco)+' · '+dateBR(d.data_nascimento)+'</small></span><span><button class="btn s" onclick="editDependent('+d.id+','+a.id+')">Editar</button> <button class="btn d" onclick="removeDependent('+d.id+','+a.id+')">Excluir</button></span></li>').join('')+'</ul>';
+
+async function printAffiliateForm(id){
+  const [{data:a,error},{data:deps,error:depError}] = await Promise.all([
+    db.from('afiliados').select('*,secretarias(nome)').eq('id',id).single(),
+    db.from('dependentes').select('*').eq('afiliado_id',id).is('deleted_at',null).order('nome')
+  ]);
+  if(error)return toast('Não foi possível carregar o afiliado: '+error.message);
+  if(depError)return toast('Não foi possível carregar os dependentes: '+depError.message);
+  const w=window.open('','_blank','width=900,height=1000');
+  if(!w)return toast('Permita pop-ups para gerar a ficha de filiação.');
+  const val=v=>esc(v||'');
+  const address=[a.endereco,a.numero,a.complemento].filter(Boolean).join(', ');
+  const dependents=(deps||[]).slice(0,3);
+  const depRows=Array.from({length:3},(_,i)=>{
+    const d=dependents[i]||{};
+    return `<div class="dep"><b>Nome:</b> ${val(d.nome)}<br><b>Grau de parentesco:</b> ${val(d.parentesco)}</div>`;
+  }).join('');
+  const logo=typeof LOGO!=='undefined'?LOGO:'';
+  const page=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Ficha de Filiação - ${val(a.nome)}</title>
+  <style>
+  @page{size:A4;margin:13mm}*{box-sizing:border-box}
+  body{font:11px Arial,sans-serif;color:#111;margin:0}
+  .head{display:grid;grid-template-columns:105px 1fr;align-items:center;gap:12px;border-bottom:1px solid #bbb;padding-bottom:8px}
+  .head img{width:100px;max-height:75px;object-fit:contain}
+  .address{text-align:center;font-size:10px;line-height:1.5}
+  h1{text-align:center;font-size:19px;margin:14px 0 18px}
+  .field{margin:0 0 10px;min-height:15px;border-bottom:1px dotted #aaa;padding-bottom:3px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+  .wide{grid-column:1/-1}.label{font-weight:bold}
+  h2{font-size:12px;margin:16px 0 8px}
+  .dep{margin:0 0 9px;line-height:1.8}
+  .authorization{margin:25px 0 20px;text-align:justify;line-height:1.8;text-indent:30px}
+  .date{text-align:center;margin:22px 0 28px}
+  .signature{text-align:center;margin:0 auto;width:65%;border-top:1px solid #222;padding-top:5px}
+  .seen{margin-top:22px}
+  .status{font-size:9px;color:#555;text-align:right}
+  </style></head><body>
+  <div class="head"><img src="${logo}" alt="SISPPMUG"><div class="address">Rua Visconde de Guarapuava, 1185 – Centro – CEP: 85010-240 – GUARAPUAVA-PR<br>FONE/FAX: (42) 3623-8033 – e-mail: sisppmug@uol.com</div></div>
+  <h1>FICHA DE FILIAÇÃO</h1>
+  <div class="field"><span class="label">MATRÍCULA:</span> ${val(a.matricula)}</div>
+  <div class="field"><span class="label">NOME:</span> ${val(a.nome)}</div>
+  <div class="grid">
+   <div class="field"><span class="label">RG:</span> ${val(a.rg)}</div><div class="field"><span class="label">CPF:</span> ${val(a.cpf)}</div>
+   <div class="field wide"><span class="label">ENDEREÇO:</span> ${val(address)}</div>
+   <div class="field"><span class="label">BAIRRO:</span> ${val(a.bairro)}</div><div class="field"><span class="label">CEP:</span> ${val(a.cep)} &nbsp; <span class="label">FONE:</span> ${val(a.telefone_celular||a.telefone_fixo)}</div>
+   <div class="field wide"><span class="label">ESTADO CIVIL:</span> ${val(a.estado_civil)}</div>
+   <div class="field"><span class="label">NATURALIDADE:</span> ${val(a.naturalidade)}</div><div class="field"><span class="label">DATA DE NASCIMENTO:</span> ${dateBR(a.data_nascimento)}</div>
+   <div class="field wide"><span class="label">FILIAÇÃO (Pai/Mãe):</span> ${val([a.nome_pai,a.nome_mae].filter(Boolean).join(' / '))}</div>
+   <div class="field"><span class="label">LOTADO EM QUAL SECRETARIA:</span> ${val(a.secretarias?.nome)}</div><div class="field"><span class="label">FUNÇÃO:</span> ${val(a.funcao)}</div>
+   <div class="field wide"><span class="label">TRABALHO:</span> ${val(a.local_trabalho)}</div>
+   <div class="field wide"><span class="label">E-MAIL:</span> ${val(a.email)}</div>
+  </div>
+  <h2>DEPENDENTES</h2>${depRows}
+  <p class="authorization">Autorizo o Sindicato dos Servidores, Funcionários Públicos e Professores Municipais de Guarapuava – SISPPMUG, a descontar dos meus vencimentos a importância correspondente a 1,0% (um por cento) mensalmente, a título de mensalidade.</p>
+  <p class="date">Guarapuava, ________ de ________________________ de ____________.</p>
+  <div class="signature">SERVIDOR (A)</div>
+  <p class="seen">Visto: _____/_____/20___.</p>
+  <div class="status">Documento gerado a partir dos dados cadastrados no sistema.</div>
+  <script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script>
+  </body></html>`;
+  w.document.open();w.document.write(page);w.document.close();
+}
+
+async function renderDetail(id){let {data:a,error}=await db.from('afiliados').select('*,secretarias(nome)').eq('id',id).single();if(error){toast(error.message);return}selectedAffiliate=id;let {data:deps}=await db.from('dependentes').select('*').eq('afiliado_id',id).is('deleted_at',null).order('nome');$('detail').innerHTML='<div class="ph"><div><h1>'+esc(a.nome)+'</h1><p class="sub">Matrícula '+esc(a.matricula||'—')+' · '+esc(a.secretarias?.nome||'Sem secretaria')+' · afiliado desde '+dateBR(a.afiliado_desde)+'</p></div><div class="acts"><button class="btn" onclick="editAffiliate('+a.id+')">Editar</button><button class="btn s" onclick="printAffiliateForm('+a.id+')">Imprimir Ficha de Afiliado</button><button class="btn s" onclick="cancelAffiliate('+a.id+')">Dar baixa</button><button class="btn d" onclick="deleteAffiliate('+a.id+')">Excluir</button></div></div><p><span class="tag">'+statusLabel(a.status)+'</span> '+(a.aposentado?'<span class="tag g">Aposentado</span>':'')+'</p><h2>Dados completos</h2><ul class="l">'+detailFields(a)+'</ul><div class="row"><h2>Dependentes</h2><button class="btn s" onclick="addDependent('+a.id+')">+ Dependente</button></div><ul class="l">'+(deps||[]).map(d=>'<li><span>'+esc(d.nome)+'<br><small>'+esc(d.parentesco)+' · '+dateBR(d.data_nascimento)+'</small></span><span><button class="btn s" onclick="editDependent('+d.id+','+a.id+')">Editar</button> <button class="btn d" onclick="removeDependent('+d.id+','+a.id+')">Excluir</button></span></li>').join('')+'</ul>';
 }
 function modal(html){let wrap=$('modalBack');if(!wrap){wrap=document.createElement('div');wrap.id='modalBack';wrap.className='modal-back';wrap.innerHTML='<div class="modal" role="dialog" aria-modal="true"></div>';document.body.appendChild(wrap);wrap.addEventListener('click',e=>{if(e.target===wrap)closeModal()})}wrap.querySelector('.modal').innerHTML=html;wrap.classList.add('open')}
 function closeModal(){let w=$('modalBack');if(w)w.classList.remove('open')}
@@ -1377,7 +1456,7 @@ async function printUnimedReceipt(id){const row=unimedRows.find(x=>x.id===id);if
 async function loadDashboard() {
   const [affiliates, consultations, alerts] = await Promise.all([
     db.from('afiliados')
-      .select('id,afiliado_desde,data_nascimento,aposentado,status')
+      .select('id,afiliado_desde,data_nascimento,aposentado,status,origem,created_at')
       .is('deleted_at', null),
     db.from('consultas')
       .select('id,status')
@@ -1403,6 +1482,16 @@ async function loadDashboard() {
   if (indicators[1]) indicators[1].textContent = birthdays;
   if (indicators[2]) indicators[2].textContent = (alerts.data || []).length;
   if (indicators[3]) indicators[3].textContent = (consultations.data || []).length;
+
+  // Indicadores do portal público: novos nos últimos 30 dias e total aguardando análise.
+  const portalRows = rows.filter(row => row.origem === 'portal');
+  const portalRecent = portalRows.filter(row => {
+    const created = String(row.created_at || row.afiliado_desde || '').slice(0, 10);
+    return created && created >= cutoff;
+  }).length;
+  const portalPre = portalRows.filter(row => row.status === 'aguardando_conferencia').length;
+  if ($('kpiPortalNovos')) $('kpiPortalNovos').textContent = portalRecent;
+  if ($('kpiPortalPre')) $('kpiPortalPre').textContent = portalPre;
 
   const greeting = $('hi');
   if (greeting) {
