@@ -3,7 +3,7 @@
  <head>
   <meta charset="utf-8"/>
   <title>
-   ERP v1.2
+   ERP v2.0
   </title>
   <meta content="Prot&oacute;tipo clic&aacute;vel de um sistema de gest&atilde;o (ERP/CRM) para o Sisppmug, sindicato dos servidores municipais de Guarapuava. Menu lateral, busca global, painel com indicadores e gr&aacute;fico, afiliados e ficha, agenda m&eacute;dica, fila do pilates, Di&aacute;rio Oficial, relat&oacute;rios com filtros, usu&aacute;rios e permiss&otilde;es, suporte e portal p&uacute;blico de filia&ccedil;&atilde;o. Visual s&oacute;brio em branco, preto e azul." name="claude:search"/>
   <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
@@ -309,6 +309,9 @@ input[type="file"] { padding: 7px; }
         </option>
         <option value="aguardando_assinatura">
          Aguardando assinatura
+        </option>
+        <option value="aguardando_conferencia">
+         Pré-cadastro · aguardando análise
         </option>
         <option value="cancelado">
          Cancelado
@@ -1042,51 +1045,10 @@ input[type="file"] { padding: 7px; }
      </form>
     </div>
     <div class="card" hidden="" id="done">
-     <h1>
-      Quase l&aacute;!
-     </h1>
-     <p>
-      Sua ficha foi gerada. Status:
-      <span class="tag">
-       Aguardando assinatura
-      </span>
-     </p>
-     <ol class="steps">
-      <li>
-       <span>
-        <b>
-         Baixe a ficha em PDF.
-        </b>
-        <br/>
-        <button class="btn s" type="button">
-         Baixar PDF
-        </button>
-       </span>
-      </li>
-      <li>
-       <span>
-        <b>
-         Assine no gov.br.
-        </b>
-        <br/>
-        <small>
-         Acesse assinatura.iti.gov.br com sua conta gov.br e assine o PDF.
-        </small>
-       </span>
-      </li>
-      <li>
-       <span>
-        <b>
-         Envie o PDF assinado.
-        </b>
-        <br/>
-        <input accept="application/pdf" aria-label="PDF assinado" type="file"/>
-       </span>
-      </li>
-     </ol>
-     <p class="note">
-      O pr&eacute;-cadastro p&uacute;blico ainda n&atilde;o est&aacute; habilitado no servidor.
-     </p>
+     <h1>Pré-cadastro recebido!</h1>
+     <p>Sua ficha foi enviada ao SISPPMUG e ficará aguardando análise pela equipe do sindicato.</p>
+     <p><span class="tag">Pré-cadastro · aguardando análise</span></p>
+     <p class="note">Após a conferência, a equipe do sindicato entrará em contato para orientar os próximos passos da filiação.</p>
     </div>
    </main>
   </section>
@@ -1167,7 +1129,7 @@ function notice(id,msg){if($(id))$(id).textContent=msg}
 function setBusy(btn,on,label){if(!btn)return;btn.disabled=on;if(on){btn.dataset.old=btn.textContent;btn.textContent=label||"Aguarde…"}else if(btn.dataset.old){btn.textContent=btn.dataset.old;delete btn.dataset.old}}
 function age(s){if(!s)return "—";let b=new Date(s+"T12:00:00"),n=new Date(),a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return a}
 function initials(n){return (n||"?").split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()}
-function statusLabel(s){return ({ativo:"Ativo",cancelado:"Cancelado",aguardando_assinatura:"Aguardando assinatura",aguardando_conferencia:"Aguardando conferência"})[s]||s||"—"}
+function statusLabel(s){return ({ativo:"Ativo",cancelado:"Cancelado",aguardando_assinatura:"Aguardando assinatura",aguardando_conferencia:"Pré-cadastro · aguardando análise"})[s]||s||"—"}
 function toast(msg){alert(msg)}
 function nav(h){const name=({painel:"Painel",afiliados:"Afiliados",ficha:"Ficha do afiliado",agenda:"Agenda médica",pilates:"Pilates",diario:"Diário Oficial",relatorios:"Relatórios",unimed:"Convênios · Unimed",usuarios:"Usuários e permissões",salao:"Salão de Festas",reunioes:"Agenda de reuniões",recibos:"Recibos avulsos"})[h]||h;
  const groups=[["Principal",[["painel","Painel","home"]]],["Cadastros",[["afiliados","Afiliados","users"]]],["Atendimento",[["agenda","Agenda médica","cal"],["pilates","Pilates","heart"]]],["Inteligência",[["diario","Diário Oficial","file"],["relatorios","Relatórios","chart"]]],["Convênios",[["unimed","Unimed","file"]]],["Estrutura sindical",[["salao","Salão de Festas","cal"],["reunioes","Reuniões","cal"],["recibos","Recibos avulsos","file"]]],["Administração",[["usuarios","Usuários e permissões","shield"]]]];
@@ -1485,7 +1447,42 @@ async function secAdd(){
   secretariats.push(data);secOpts();$('sec').value=data.id;$('secn').hidden=true;notice('secm','Secretaria cadastrada como pendente de conferência.');
 }
 $('add').onclick=()=>{let d=document.createElement('div');d.className='dep';d.innerHTML='<div class="f"><div><label>Nome do dependente</label><input name="dep_nome"></div><div><label>Grau de parentesco</label><input name="dep_parentesco"></div><div><label>Data de nascimento</label><input name="dep_nascimento" type="date"></div></div>';d.querySelectorAll('input').forEach(i=>i.required=true);$('deps').appendChild(d)};
-$('fm').addEventListener('submit',e=>{e.preventDefault();notice('publicMsg','O portal público está bloqueado até a configuração da função segura de pré-cadastro. Nenhum dado foi enviado.');});
+$('fm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const btn=e.submitter||$('fm').querySelector('button[type="submit"]');
+  setBusy(btn,true,'Enviando pré-cadastro…');
+  notice('publicMsg','');
+  try{
+    const value=id=>($(id)?.value||'').trim();
+    const dependentes=[...$('deps').querySelectorAll('.dep')].map(box=>({
+      nome:(box.querySelector('[name="dep_nome"]')?.value||'').trim(),
+      parentesco:(box.querySelector('[name="dep_parentesco"]')?.value||'').trim(),
+      data_nascimento:box.querySelector('[name="dep_nascimento"]')?.value||null
+    })).filter(d=>d.nome);
+    const afiliado={
+      nome:value('n'),cpf:digits(value('c')),rg:value('r')||null,
+      data_nascimento:value('d'),estado_civil:value('ec')||null,
+      naturalidade:value('nat')||null,nome_pai:value('pai')||null,nome_mae:value('mae')||null,
+      cep:digits(value('cep'))||null,endereco:value('end')||null,numero:value('num')||null,
+      bairro:value('bai')||null,telefone_celular:value('cel')||null,email:value('mail')||null,
+      secretaria_id:value('sec')||null,funcao:value('fun')||null,
+      local_trabalho:value('tr')||null,matricula:value('mat')||null,
+      assumiu_concurso_em:value('ass')?value('ass')+'-01':null,
+      observacoes:'Autorizou o desconto mensal de 1% e o tratamento de dados conforme a LGPD no formulário público.'
+    };
+    const {data,error}=await db.rpc('sisppmug_public_pre_cadastro',{
+      p_afiliado:afiliado,p_dependentes:dependentes
+    });
+    if(error)throw error;
+    $('fm').reset();$('deps').innerHTML='';$('secn').hidden=true;
+    $('formbox').hidden=true;$('done').hidden=false;
+    window.scrollTo({top:0,behavior:'smooth'});
+    notice('publicMsg','Pré-cadastro enviado com sucesso.');
+  }catch(err){
+    console.error('Falha ao enviar pré-cadastro público:',err);
+    notice('publicMsg','Não foi possível enviar o pré-cadastro: '+(err.message||'verifique a configuração do Supabase.'));
+  }finally{setBusy(btn,false);}
+});
 function supVis(h){$('sup').hidden=!['painel','afiliados','ficha','agenda','pilates','diario','relatorios','unimed','usuarios'].includes(h);if(!h)$('sp').hidden=true}
 function supToggle(){let o=$('sp').hidden;$('sp').hidden=!o;$('sb').setAttribute('aria-expanded',o?'true':'false');if(o)$('sm').focus()}
 async function supSend(e){e.preventDefault();notice('sr','Canal de suporte não configurado. Entre em contato com a administração do sindicato.');}
@@ -1498,7 +1495,7 @@ function ensureModuleSections(){
  const defs={
  salao:`<div class="ph"><div><h1>Salão de Festas</h1><p class="sub">Reservas, disponibilidade e cobrança independente da Unimed.</p></div></div><div class="two"><div class="card"><h2>Nova reserva</h2><form id="salonForm"><label>Afiliado</label><input id="salonAffiliateSearch" placeholder="Digite nome ou CPF" autocomplete="off"><ul id="salonAffiliateResults" class="res" hidden></ul><input id="salonAffiliateId" type="hidden"><div id="salonAffiliateChosen" class="chosen" hidden></div><label>Dependente (opcional)</label><select id="salonDependent"><option value="">Titular / nenhum</option></select><div class="f"><div><label>Data</label><input id="salonDate" type="date" required></div><div><label>Início</label><input id="salonStart" type="time" value="10:00" required></div><div><label>Fim</label><input id="salonEnd" type="time" value="18:00" required></div></div><label>Observações</label><input id="salonNotes" maxlength="500"><p class="note">Taxa fixa de R$ 500,00. A cobrança será criada no financeiro do salão.</p><button class="btn" type="submit">Criar reserva e cobrança</button><p id="salonMsg" class="note" role="status"></p></form></div><div class="card"><h2>Reservas do mês</h2><div class="row"><input id="salonMonth" type="month"><button class="btn s" onclick="loadSalon()" type="button">Atualizar</button></div><div id="salonCalendar" class="cal"></div><div id="salonDayList"></div></div></div><div class="card" style="margin-top:16px"><h2>Contas a receber — Salão</h2><div class="ov"><table class="tbl"><thead><tr><th>Vencimento</th><th>Afiliado</th><th>Reserva</th><th>Valor</th><th>Status</th><th>Ação</th></tr></thead><tbody id="salonAccounts"></tbody></table></div></div>`,
  reunioes:`<div class="ph"><div><h1>Agenda de reuniões</h1><p class="sub">Reuniões administrativas, diretoria e assembleias.</p></div></div><div class="two"><div class="card"><h2>Nova reunião</h2><form id="meetingForm"><label>Título</label><input id="meetingTitle" required maxlength="180"><div class="f"><div><label>Data</label><input id="meetingDate" type="date" required></div><div><label>Início</label><input id="meetingStart" type="time" required></div><div><label>Fim</label><input id="meetingEnd" type="time" required></div></div><label>Local</label><input id="meetingPlace" maxlength="180"><label>Link da reunião</label><input id="meetingLink" type="url" placeholder="https://"><label>Observações</label><input id="meetingNotes" maxlength="500"><button class="btn" type="submit">Salvar reunião</button><p id="meetingMsg" class="note" role="status"></p></form></div><div class="card"><h2>Próximas reuniões</h2><ul class="l" id="meetingList"></ul></div></div>`,
- recibos:`<div class="ph"><div><h1>Recibos avulsos</h1><p class="sub">Emissão de recibo para prestadores e serviços diversos.</p></div></div><div class="two"><div class="card"><h2>Emitir recibo</h2><form id="receiptForm"><label>Recebedor / prestador</label><input id="receiptPayee" required maxlength="180"><label>CPF/CNPJ</label><input id="receiptDocument" maxlength="20"><label>Descrição do serviço</label><input id="receiptDescription" required maxlength="300"><div class="f"><div><label>Valor (R$)</label><input id="receiptAmount" type="number" min="0.01" step="0.01" required></div><div><label>Data</label><input id="receiptDate" type="date" required></div></div><label>Observações</label><input id="receiptNotes" maxlength="500"><button class="btn" type="submit">Salvar e imprimir recibo</button><p id="receiptMsg" class="note" role="status"></p></form></div><div class="card"><h2>Recibos recentes</h2><ul class="l" id="receiptList"></ul></div></div>`
+ recibos:`<div class="ph"><div><h1>Recibos avulsos</h1><p class="sub">Emissão de recibo para prestadores e serviços diversos.</p></div></div><div class="two"><div class="card"><h2>Emitir recibo</h2><form id="receiptForm"><label>Prestador do serviço (quem recebeu)</label><input id="receiptPayee" required maxlength="180"><label>CPF/CNPJ do prestador</label><input id="receiptDocument" maxlength="20"><label>Descrição do serviço</label><input id="receiptDescription" required maxlength="300"><div class="f"><div><label>Valor (R$)</label><input id="receiptAmount" type="number" min="0.01" step="0.01" required></div><div><label>Data</label><input id="receiptDate" type="date" required></div></div><label>Observações</label><input id="receiptNotes" maxlength="500"><button class="btn" type="submit">Salvar e imprimir recibo</button><p id="receiptMsg" class="note" role="status"></p></form></div><div class="card"><h2>Recibos recentes</h2><ul class="l" id="receiptList"></ul></div></div>`
  };
  for(const [id,html] of Object.entries(defs)){let el=$(id);if(!el){el=document.createElement('section');el.id=id;el.className='app';el.innerHTML='<div class="top" data-top></div><nav class="nav" data-nav></nav><main>'+html+'</main>';document.body.insertBefore(el,$('modalBack')||$('sup')||document.body.lastElementChild)}else if(!el.querySelector('#salonForm,#meetingForm,#receiptForm'))el.querySelector('main').innerHTML=html;}
 }
@@ -1521,9 +1518,16 @@ async function loadMeetings(){ensureModuleSections();await refreshPermissionCach
 async function saveMeeting(e){e.preventDefault();if($('meetingEnd').value<=$('meetingStart').value)return notice('meetingMsg','O horário final deve ser posterior ao inicial.');const {error}=await db.from('reunioes').insert({titulo:$('meetingTitle').value.trim(),data_reuniao:$('meetingDate').value,hora_inicio:$('meetingStart').value,hora_fim:$('meetingEnd').value,local:$('meetingPlace').value||null,link:$('meetingLink').value||null,observacoes:$('meetingNotes').value||null,criado_por:session.user.id});if(error)return notice('meetingMsg',error.message);$('meetingForm').reset();notice('meetingMsg','Reunião salva.');await loadMeetings()}
 async function deleteMeeting(id){if(!confirm('Excluir esta reunião?'))return;const {error}=await db.from('reunioes').delete().eq('id',id);if(error)return toast(error.message);await loadMeetings()}
 async function loadReceipts(){ensureModuleSections();await refreshPermissionCache();if(!canModule('recibo.gerenciar')){$('receiptList').innerHTML='<li>Solicite a permissão recibo.gerenciar.</li>';return}const {data,error}=await db.from('recibos').select('*').eq('tipo','avulso').order('created_at',{ascending:false}).limit(30);if(error)throw error;$('receiptList').innerHTML=(data||[]).map(x=>'<li><span><b>'+esc(x.recebedor)+'</b><br><small>'+esc(x.descricao)+' · '+moneyBR(x.valor)+'</small></span><button class="btn s" onclick="printSavedReceipt('+x.id+')">Imprimir</button></li>').join('')||'<li>Nenhum recibo emitido.</li>'}
-async function saveReceipt(e){e.preventDefault();const val=Number($('receiptAmount').value);if(!(val>0))return notice('receiptMsg','Informe um valor válido.');const payload={tipo:'avulso',recebedor:$('receiptPayee').value.trim(),documento:$('receiptDocument').value.trim()||null,descricao:$('receiptDescription').value.trim(),valor:val,data_emissao:$('receiptDate').value,observacoes:$('receiptNotes').value||null,emitido_por:session.user.id};const {data,error}=await db.from('recibos').insert(payload).select().single();if(error)return notice('receiptMsg',error.message);await audit('INSERT','recibos',data.id,null,payload);notice('receiptMsg','Recibo salvo.');printReceipt({title:'RECIBO AVULSO',name:data.recebedor,document:data.documento,description:data.descricao,value:data.valor,date:data.data_emissao,number:'AV-'+data.id,size:'half'});await loadReceipts()}
-async function printSavedReceipt(id){const {data,error}=await db.from('recibos').select('*').eq('id',id).single();if(error)return toast(error.message);printReceipt({title:'RECIBO AVULSO',name:data.recebedor,document:data.documento,description:data.descricao,value:data.valor,date:data.data_emissao,number:'AV-'+data.id,size:'half'})}
-function receiptMarkup(r){const kind=r.size==='half'?'half':'quarter';return `<div class="receipt ${kind}"><h2>${esc(r.title)}</h2><p><b>Recibo nº:</b> ${esc(r.number||'—')} &nbsp; <b>Data:</b> ${dateBR(r.date)}</p><p>Recebemos de <b>${esc(r.name||'—')}</b>${r.document?' · CPF: '+esc(r.document):''} a importância de <b>${moneyBR(r.value)}</b>.</p><p class="line">Referente a: ${esc(r.description||'—')}</p>${r.competence?'<p>Competência: '+esc(r.competence)+'</p>':''}<div class="sign">____________________________________<br>Assinatura / SISPPMUG</div></div>`}
+async function saveReceipt(e){e.preventDefault();const val=Number($('receiptAmount').value);if(!(val>0))return notice('receiptMsg','Informe um valor válido.');const payload={tipo:'avulso',recebedor:$('receiptPayee').value.trim(),documento:$('receiptDocument').value.trim()||null,descricao:$('receiptDescription').value.trim(),valor:val,data_emissao:$('receiptDate').value,observacoes:$('receiptNotes').value||null,emitido_por:session.user.id};const {data,error}=await db.from('recibos').insert(payload).select().single();if(error)return notice('receiptMsg',error.message);await audit('INSERT','recibos',data.id,null,payload);notice('receiptMsg','Recibo salvo.');printReceipt({title:'RECIBO AVULSO',name:data.recebedor,document:data.documento,description:data.descricao,value:data.valor,date:data.data_emissao,number:'AV-'+data.id,size:'half',direction:'prestador'});await loadReceipts()}
+async function printSavedReceipt(id){const {data,error}=await db.from('recibos').select('*').eq('id',id).single();if(error)return toast(error.message);printReceipt({title:'RECIBO AVULSO',name:data.recebedor,document:data.documento,description:data.descricao,value:data.valor,date:data.data_emissao,number:'AV-'+data.id,size:'half',direction:'prestador'})}
+function receiptMarkup(r){
+ const kind=r.size==='half'?'half':'quarter';
+ const receiptText=r.direction==='prestador'
+  ?`Eu, <b>${esc(r.name||'—')}</b>${r.document?' · CPF/CNPJ: '+esc(r.document):''}, declaro que recebi de <b>Sisppmug - Sindicato dos Servidores, Funcionários Públicos e Professores Municipais de Guarapuava</b> a importância de <b>${moneyBR(r.value)}</b>.`
+  :`Recebemos de <b>${esc(r.name||'—')}</b>${r.document?' · CPF: '+esc(r.document):''} a importância de <b>${moneyBR(r.value)}</b>.`;
+ const signature=r.direction==='prestador'?'Assinatura do prestador de serviço':'Assinatura / SISPPMUG';
+ return `<div class="receipt ${kind}"><h2>${esc(r.title)}</h2><p><b>Recibo nº:</b> ${esc(r.number||'—')} &nbsp; <b>Data:</b> ${dateBR(r.date)}</p><p>${receiptText}</p><p class="line">Referente a: ${esc(r.description||'—')}</p>${r.competence?'<p>Competência: '+esc(r.competence)+'</p>':''}<div class="sign">____________________________________<br>${signature}</div></div>`;
+}
 function printReceipt(r){const w=window.open('','_blank','width=760,height=850');if(!w)return toast('Permita pop-ups para imprimir o recibo.');const html=`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>${esc(r.title)}</title><style>@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:13px Arial;color:#222;margin:0}.receipt{border:1px dashed #555;padding:7mm;margin:0 auto 4mm;width:90mm;height:130mm;max-width:100%;break-inside:avoid;overflow:hidden}.receipt.half{width:180mm;height:130mm}.receipt h2{text-align:center;font-size:16px;margin:0 0 8px}.line{border-bottom:1px solid #aaa;padding:6px 0}.sign{margin-top:8px;text-align:center}</style><body>${receiptMarkup(r)}<script>window.onload=()=>window.print()<\/script></body></html>`;w.document.open();w.document.write(html);w.document.close()}
 function printUnimedBatch(){const rows=unimedRows.filter(r=>r.status==='baixado');if(!rows.length)return toast('Não há recibos baixados nesta competência.');const coupons=rows.map(r=>({title:'RECIBO — CONVÊNIO UNIMED',name:r.afiliados?.nome,document:r.afiliados?.cpf,description:'Pagamento de conta do convênio Unimed',value:r.valor,date:r.data_baixa,competence:String(r.competencia||'').slice(5,7)+'/'+String(r.competencia||'').slice(0,4),number:'UNI-'+r.id}));let pages='';for(let i=0;i<coupons.length;i+=4){pages+='<div class="sheet">'+coupons.slice(i,i+4).map(receiptMarkup).join('')+'</div>'}const w=window.open('','_blank','width=900,height=900');if(!w)return toast('Permita pop-ups para imprimir os recibos.');w.document.write(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Recibos Unimed</title><style>@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:11px Arial;color:#222;margin:0}.sheet{height:273mm;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4mm;page-break-after:always;break-after:page}.receipt{height:130mm;width:100%;border:1px dashed #555;padding:6mm;overflow:hidden;break-inside:avoid}.receipt h2{text-align:center;font-size:13px;margin:0 0 6px}.receipt p{margin:5px 0}.line{border-bottom:1px solid #aaa;padding:5px 0}.sign{margin-top:7px;text-align:center}</style><body>${pages}<script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 
